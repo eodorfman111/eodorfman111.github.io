@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Disease Risk Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #08080a;
+      --surface: #101014;
+      --surface2: #141418;
+      --border: #1e1e24;
+      --text: #e8e8f0;
+      --muted: #7878a0;
+      --accent: #a78bfa;
+      --accent2: #c4b5fd;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(8,8,10,0.92);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--text); }
+
+    .nav-title { font-size: 14px; font-weight: 600; }
+
+    .nav-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      background: rgba(167,139,250,0.12);
+      color: var(--accent);
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    /* ── Layout ── */
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      background: var(--surface);
+    }
+
+    .filter-group h3 {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .filter-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .filter-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .filter-chip:hover { color: var(--text); background: var(--surface2); }
+    .filter-chip.active { color: var(--accent2); background: rgba(167,139,250,0.1); border-color: rgba(167,139,250,0.2); }
+
+    .filter-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Content ── */
+    .content {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .content-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 0.25rem;
+    }
+
+    .content-header p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ── Chart area ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .chart-card svg { display: block; overflow: visible; }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 0.6rem 1.25rem;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: var(--surface2); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 0.7rem 1.25rem;
+      font-size: 13px;
+    }
+
+    .disease-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    .risk-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .risk-bar-bg {
+      width: 80px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .risk-bar { height: 100%; border-radius: 2px; }
+
+    .source-note {
+      padding: 0.75rem 1.25rem;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="https://eodorfman111.github.io" class="nav-back">&#8592; Portfolio</a>
+  <span class="nav-title">Vector Disease Risk Explorer</span>
+  <span class="nav-badge">D3.js</span>
+</nav>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="filter-group">
+      <h3>Disease</h3>
+      <div class="filter-options" id="disease-filters">
+        <div class="filter-chip active" data-disease="all" onclick="setFilter('disease','all',this)">
+          <span class="filter-dot" style="background:#a78bfa"></span> All diseases
+        </div>
+        <div class="filter-chip" data-disease="Malaria" onclick="setFilter('disease','Malaria',this)">
+          <span class="filter-dot" style="background:#f87171"></span> Malaria
+        </div>
+        <div class="filter-chip" data-disease="Dengue" onclick="setFilter('disease','Dengue',this)">
+          <span class="filter-dot" style="background:#fb923c"></span> Dengue
+        </div>
+        <div class="filter-chip" data-disease="West Nile" onclick="setFilter('disease','West Nile',this)">
+          <span class="filter-dot" style="background:#facc15"></span> West Nile
+        </div>
+        <div class="filter-chip" data-disease="Chagas" onclick="setFilter('disease','Chagas',this)">
+          <span class="filter-dot" style="background:#34d399"></span> Chagas
+        </div>
+        <div class="filter-chip" data-disease="Leishmaniasis" onclick="setFilter('disease','Leishmaniasis',this)">
+          <span class="filter-dot" style="background:#38bdf8"></span> Leishmaniasis
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <h3>Region</h3>
+      <div class="filter-options" id="region-filters">
+        <div class="filter-chip active" data-region="all" onclick="setFilter('region','all',this)">All regions</div>
+        <div class="filter-chip" data-region="Sub-Saharan Africa" onclick="setFilter('region','Sub-Saharan Africa',this)">Sub-Saharan Africa</div>
+        <div class="filter-chip" data-region="South Asia" onclick="setFilter('region','South Asia',this)">South Asia</div>
+        <div class="filter-chip" data-region="Latin America" onclick="setFilter('region','Latin America',this)">Latin America</div>
+        <div class="filter-chip" data-region="Southeast Asia" onclick="setFilter('region','Southeast Asia',this)">Southeast Asia</div>
+        <div class="filter-chip" data-region="North America" onclick="setFilter('region','North America',this)">North America</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <h3>Climate Zone</h3>
+      <div class="filter-options">
+        <div class="filter-chip active" onclick="this.classList.toggle('active')">Tropical</div>
+        <div class="filter-chip active" onclick="this.classList.toggle('active')">Subtropical</div>
+        <div class="filter-chip active" onclick="this.classList.toggle('active')">Temperate</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="content">
+
+    <div class="content-header">
+      <h1>Vector-Borne Disease Burden</h1>
+      <p>Global estimates by region, vector, and disease type &mdash; WHO / IHME reference data</p>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Annual cases</div>
+        <div class="stat-value" id="stat-cases">247M</div>
+        <div class="stat-sub" id="stat-cases-sub">Malaria alone, 2022</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Deaths / year</div>
+        <div class="stat-value" id="stat-deaths">619K</div>
+        <div class="stat-sub" id="stat-deaths-sub">Malaria, WHO 2022</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Highest burden</div>
+        <div class="stat-value" id="stat-region" style="font-size:1rem;padding-top:0.2rem">Sub-Saharan<br/>Africa</div>
+        <div class="stat-sub">94% of malaria deaths</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Primary vector</div>
+        <div class="stat-value" id="stat-vector" style="font-size:0.95rem;padding-top:0.35rem;font-style:italic">Anopheles<br/>gambiae</div>
+        <div class="stat-sub">Malaria in Africa</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Cases by region (millions)</div>
+        <svg id="bar-chart" width="100%" height="220"></svg>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Disease burden breakdown</div>
+        <svg id="donut-chart" width="100%" height="220"></svg>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-header">Regional risk summary</div>
+      <table id="risk-table">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>Disease</th>
+            <th>Est. cases (M)</th>
+            <th>Primary vector</th>
+            <th>Risk level</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+      <div class="source-note">
+        Sources: WHO World Malaria Report 2022; CDC vector-borne disease estimates; IHME Global Burden of Disease 2019.
+        Data shown is for illustrative/educational purposes based on published estimates.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const rawData = [
+  { region: "Sub-Saharan Africa", disease: "Malaria",       cases: 213, deaths: 580, vector: "Anopheles gambiae",   climate: "Tropical",    risk: 95, color: "#f87171" },
+  { region: "Sub-Saharan Africa", disease: "Leishmaniasis", cases: 0.5, deaths: 24,  vector: "Phlebotomus spp.",   climate: "Tropical",    risk: 60, color: "#38bdf8" },
+  { region: "South Asia",         disease: "Malaria",       cases: 5.1, deaths: 11,  vector: "Anopheles stephensi",climate: "Subtropical", risk: 50, color: "#f87171" },
+  { region: "South Asia",         disease: "Dengue",        cases: 18,  deaths: 9,   vector: "Aedes aegypti",      climate: "Subtropical", risk: 70, color: "#fb923c" },
+  { region: "Latin America",      disease: "Malaria",       cases: 0.8, deaths: 0.7, vector: "Anopheles darlingi", climate: "Tropical",    risk: 40, color: "#f87171" },
+  { region: "Latin America",      disease: "Dengue",        cases: 9.4, deaths: 3,   vector: "Aedes aegypti",      climate: "Tropical",    risk: 65, color: "#fb923c" },
+  { region: "Latin America",      disease: "Chagas",        cases: 0.3, deaths: 12,  vector: "Triatoma infestans", climate: "Subtropical", risk: 45, color: "#34d399" },
+  { region: "Southeast Asia",     disease: "Dengue",        cases: 22,  deaths: 7,   vector: "Aedes albopictus",   climate: "Tropical",    risk: 72, color: "#fb923c" },
+  { region: "Southeast Asia",     disease: "Malaria",       cases: 2.2, deaths: 2.5, vector: "Anopheles dirus",    climate: "Tropical",    risk: 38, color: "#f87171" },
+  { region: "North America",      disease: "West Nile",     cases: 0.03,deaths: 0.1, vector: "Culex quinquefasciatus", climate: "Temperate", risk: 12, color: "#facc15" },
+  { region: "North America",      disease: "Malaria",       cases: 0.002,deaths: 0,  vector: "Anopheles quadrimaculatus", climate: "Temperate", risk: 5, color: "#f87171" },
+];
+
+let filters = { disease: "all", region: "all" };
+
+function setFilter(type, value, el) {
+  filters[type] = value;
+  document.querySelectorAll(`[data-${type}]`).forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function filtered() {
+  return rawData.filter(d =>
+    (filters.disease === "all" || d.disease === filters.disease) &&
+    (filters.region  === "all" || d.region  === filters.region)
+  );
+}
+
+// ── Table ─────────────────────────────────────────────────────────────────
+const diseaseColors = {
+  "Malaria": "#f87171", "Dengue": "#fb923c", "West Nile": "#facc15",
+  "Chagas": "#34d399", "Leishmaniasis": "#38bdf8"
+};
+
+function renderTable(data) {
+  const body = document.getElementById('table-body');
+  body.innerHTML = '';
+  data.forEach(d => {
+    const pct = d.risk;
+    const col = diseaseColors[d.disease] || '#a78bfa';
+    const riskLabel = pct > 70 ? 'High' : pct > 40 ? 'Medium' : 'Low';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${d.region}</td>
+      <td><span class="disease-tag" style="background:${col}22;color:${col}">${d.disease}</span></td>
+      <td>${d.cases < 1 ? d.cases.toFixed(3) : d.cases.toFixed(1)}</td>
+      <td style="font-style:italic;color:#a0a0c0">${d.vector}</td>
+      <td>
+        <div class="risk-bar-wrap">
+          <div class="risk-bar-bg">
+            <div class="risk-bar" style="width:${pct}%;background:${col}"></div>
+          </div>
+          <span style="font-size:12px;color:${col}">${riskLabel}</span>
+        </div>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+// ── Bar chart ─────────────────────────────────────────────────────────────
+function renderBar(data) {
+  const svg = d3.select('#bar-chart');
+  svg.selectAll('*').remove();
+
+  const container = document.getElementById('bar-chart').parentElement;
+  const W = container.clientWidth - 40;
+  const H = 220;
+  const margin = { top: 10, right: 10, bottom: 60, left: 50 };
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  svg.attr('viewBox', `0 0 ${W} ${H}`);
+
+  // Aggregate by region
+  const byRegion = d3.rollups(data, v => d3.sum(v, d => d.cases), d => d.region)
+    .map(([region, cases]) => ({ region, cases }))
+    .sort((a, b) => b.cases - a.cases);
+
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(byRegion.map(d => d.region)).range([0, w]).padding(0.3);
+  const y = d3.scaleLinear().domain([0, d3.max(byRegion, d => d.cases) * 1.1]).range([h, 0]);
+
+  // Axes
+  g.append('g').attr('transform', `translate(0,${h})`)
+    .call(d3.axisBottom(x).tickSize(0))
+    .call(a => a.select('.domain').remove())
+    .selectAll('text')
+    .attr('fill', '#7878a0')
+    .attr('font-size', '10px')
+    .attr('text-anchor', 'end')
+    .attr('dx', '-0.5em')
+    .attr('dy', '0.5em')
+    .attr('transform', 'rotate(-30)');
+
+  g.append('g')
+    .call(d3.axisLeft(y).ticks(4).tickSize(-w).tickFormat(d => d >= 1 ? d + 'M' : (d * 1000).toFixed(0) + 'K'))
+    .call(a => a.select('.domain').remove())
+    .call(a => a.selectAll('.tick line').attr('stroke', '#1e1e24'))
+    .call(a => a.selectAll('text').attr('fill', '#7878a0').attr('font-size', '10px'));
+
+  // Bars
+  g.selectAll('.bar')
+    .data(byRegion)
+    .join('rect')
+    .attr('class', 'bar')
+    .attr('x', d => x(d.region))
+    .attr('width', x.bandwidth())
+    .attr('y', h)
+    .attr('height', 0)
+    .attr('rx', 3)
+    .attr('fill', '#a78bfa')
+    .transition().duration(600).ease(d3.easeCubicOut)
+    .attr('y', d => y(d.cases))
+    .attr('height', d => h - y(d.cases));
+}
+
+// ── Donut chart ───────────────────────────────────────────────────────────
+function renderDonut(data) {
+  const svg = d3.select('#donut-chart');
+  svg.selectAll('*').remove();
+
+  const container = document.getElementById('donut-chart').parentElement;
+  const size = Math.min(container.clientWidth - 40, 220);
+  const radius = size / 2;
+  const inner = radius * 0.55;
+
+  svg.attr('viewBox', `0 0 ${size + 120} ${size}`);
+
+  // Aggregate by disease
+  const byDisease = d3.rollups(data, v => d3.sum(v, d => d.cases), d => d.disease)
+    .map(([disease, cases]) => ({ disease, cases }));
+
+  const pie = d3.pie().value(d => d.cases).sort(null);
+  const arc = d3.arc().innerRadius(inner).outerRadius(radius - 4);
+
+  const g = svg.append('g').attr('transform', `translate(${radius},${radius})`);
+
+  const arcs = g.selectAll('.arc').data(pie(byDisease)).join('g').attr('class', 'arc');
+
+  arcs.append('path')
+    .attr('d', arc)
+    .attr('fill', d => diseaseColors[d.data.disease] || '#a78bfa')
+    .attr('opacity', 0.85)
+    .attr('stroke', '#08080a')
+    .attr('stroke-width', 2);
+
+  // Center label
+  g.append('text').attr('text-anchor', 'middle').attr('dy', '-0.2em')
+    .attr('fill', '#e8e8f0').attr('font-size', '18px').attr('font-weight', '700')
+    .text(d3.sum(byDisease, d => d.cases).toFixed(0) + 'M');
+  g.append('text').attr('text-anchor', 'middle').attr('dy', '1.1em')
+    .attr('fill', '#7878a0').attr('font-size', '10px').text('total cases');
+
+  // Legend
+  const legend = svg.append('g').attr('transform', `translate(${size + 8}, 20)`);
+  byDisease.forEach((d, i) => {
+    const row = legend.append('g').attr('transform', `translate(0,${i * 20})`);
+    row.append('rect').attr('width', 8).attr('height', 8).attr('rx', 2)
+      .attr('fill', diseaseColors[d.disease] || '#a78bfa').attr('y', 1);
+    row.append('text').attr('x', 13).attr('y', 9)
+      .attr('fill', '#b0b0d0').attr('font-size', '11px').text(d.disease);
+  });
+}
+
+// ── Render all ────────────────────────────────────────────────────────────
+function render() {
+  const data = filtered();
+  renderTable(data);
+  renderBar(data);
+  renderDonut(data);
+}
+
+render();
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>

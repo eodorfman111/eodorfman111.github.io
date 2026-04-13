@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marine Species Identifier</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #070d14;
+      --surface: #0e1923;
+      --border: #1a2a3a;
+      --text: #e0eaf5;
+      --muted: #6b8ca8;
+      --accent: #38bdf8;
+      --accent2: #0ea5e9;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7,13,20,0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-back:hover { color: var(--text); }
+
+    .nav-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      background: rgba(56,189,248,0.1);
+      color: var(--accent);
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    /* ── Main ── */
+    main {
+      flex: 1;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 2.5rem;
+      line-height: 1.6;
+    }
+
+    /* ── Drop zone ── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface);
+      position: relative;
+      margin-bottom: 2rem;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.04);
+    }
+
+    .drop-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      display: block;
+    }
+
+    .drop-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    .drop-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .btn-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.2rem;
+      background: var(--accent);
+      color: #000;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-upload:hover { background: #7dd3fc; }
+
+    #file-input { display: none; }
+
+    /* ── Preview / Results ── */
+    .results-section {
+      display: none;
+      gap: 1.5rem;
+    }
+
+    .results-section.active {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 600px) {
+      .results-section.active { grid-template-columns: 1fr; }
+    }
+
+    .img-panel {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .img-panel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .predictions-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .pred-header {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pred-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+
+    .pred-label {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pred-pct {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .pred-bar-bg {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .pred-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.6s ease;
+    }
+
+    /* ── Loading ── */
+    .loading-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(7,13,20,0.8);
+      border-radius: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .loading-overlay.active { display: flex; }
+
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Status ── */
+    .status-bar {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+    .status-dot.ready { background: #4ade80; }
+
+    /* ── Try these ── */
+    .try-section {
+      margin-top: 2.5rem;
+    }
+
+    .try-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .sample-grid {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sample-chip {
+      padding: 0.4rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface);
+    }
+    .sample-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Info box ── */
+    .info-box {
+      margin-top: 3rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      background: var(--surface);
+    }
+
+    .info-box h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .info-box p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .reset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      background: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 1.5rem;
+    }
+    .reset-btn:hover { border-color: #444; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="https://eodorfman111.github.io" class="nav-back">&#8592; Portfolio</a>
+  <span class="nav-title">Marine Species Identifier</span>
+  <span class="nav-badge">TensorFlow.js</span>
+</nav>
+
+<main>
+  <h1>Marine Species Identifier</h1>
+  <p class="subtitle">
+    Upload any aquatic or marine image and the model will identify the species.
+    Runs entirely in your browser — nothing is uploaded to any server.
+  </p>
+
+  <div class="status-bar">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text">Loading model...</span>
+  </div>
+
+  <div class="drop-zone" id="drop-zone">
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="spinner"></div>
+      <span>Analyzing...</span>
+    </div>
+    <span class="drop-icon">🌊</span>
+    <div class="drop-title">Drop an image here</div>
+    <div class="drop-sub">Supports JPG, PNG, WEBP</div>
+    <button class="btn-upload" onclick="document.getElementById('file-input').click()">
+      Choose image
+    </button>
+    <input type="file" id="file-input" accept="image/*" />
+  </div>
+
+  <div class="results-section" id="results-section">
+    <div class="img-panel">
+      <img id="preview-img" src="" alt="Preview" />
+    </div>
+    <div class="predictions-panel">
+      <div class="pred-header">Top predictions</div>
+      <div id="predictions-container"></div>
+      <button class="reset-btn" onclick="resetUI()">&#8635; Try another</button>
+    </div>
+  </div>
+
+  <div class="try-section" id="try-section">
+    <div class="try-label">Works well with</div>
+    <div class="sample-grid">
+      <span class="sample-chip">🦈 Sharks</span>
+      <span class="sample-chip">🐠 Tropical fish</span>
+      <span class="sample-chip">🐙 Octopus</span>
+      <span class="sample-chip">🐋 Whales</span>
+      <span class="sample-chip">🦀 Crabs</span>
+      <span class="sample-chip">🐚 Coral</span>
+      <span class="sample-chip">🦑 Squid</span>
+      <span class="sample-chip">🐢 Sea turtles</span>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <h3>How it works</h3>
+    <p>
+      This tool uses MobileNet v2, a convolutional neural network pre-trained on ImageNet's
+      1,000 class taxonomy. The model runs client-side via TensorFlow.js — your images never
+      leave your device. It performs well on marine organisms because ImageNet includes dozens
+      of aquatic species classes across fish, marine mammals, cephalopods, and crustaceans.
+    </p>
+  </div>
+</main>
+
+<script>
+  let model = null;
+
+  async function loadModel() {
+    try {
+      model = await mobilenet.load({ version: 2, alpha: 1.0 });
+      document.getElementById('status-dot').classList.add('ready');
+      document.getElementById('status-text').textContent = 'Model ready — upload an image';
+    } catch (e) {
+      document.getElementById('status-text').textContent = 'Failed to load model. Check your connection.';
+    }
+  }
+
+  loadModel();
+
+  // Drag and drop
+  const dropZone = document.getElementById('drop-zone');
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('drag-over');
+  });
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) processFile(file);
+  });
+
+  document.getElementById('file-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) processFile(file);
+  });
+
+  function processFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => runInference(e.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  async function runInference(dataUrl) {
+    if (!model) {
+      alert('Model is still loading. Please wait a moment.');
+      return;
+    }
+
+    const overlay = document.getElementById('loading-overlay');
+    overlay.classList.add('active');
+
+    const img = document.getElementById('preview-img');
+    img.src = dataUrl;
+    await new Promise(r => img.onload = r);
+
+    try {
+      const predictions = await model.classify(img, 5);
+
+      overlay.classList.remove('active');
+
+      document.getElementById('drop-zone').style.display = 'none';
+      document.getElementById('try-section').style.display = 'none';
+
+      const results = document.getElementById('results-section');
+      results.classList.add('active');
+
+      const container = document.getElementById('predictions-container');
+      container.innerHTML = '';
+
+      predictions.forEach((pred, i) => {
+        const label = formatLabel(pred.className);
+        const pct = Math.round(pred.probability * 100);
+        const item = document.createElement('div');
+        item.className = 'pred-item';
+        item.style.opacity = i === 0 ? '1' : `${0.7 - i * 0.1}`;
+        item.innerHTML = `
+          <div class="pred-label">
+            <span>${label}</span>
+            <span class="pred-pct">${pct}%</span>
+          </div>
+          <div class="pred-bar-bg">
+            <div class="pred-bar" style="width:0%" data-w="${pct}%"></div>
+          </div>
+        `;
+        container.appendChild(item);
+
+        setTimeout(() => {
+          item.querySelector('.pred-bar').style.width = pct + '%';
+        }, 50 + i * 80);
+      });
+    } catch (err) {
+      overlay.classList.remove('active');
+      alert('Could not analyze image. Try a different one.');
+    }
+  }
+
+  function formatLabel(raw) {
+    // ImageNet labels sometimes come as "goldfish" or "great white shark, white shark"
+    const parts = raw.split(',');
+    const main = parts[0].trim();
+    return main.charAt(0).toUpperCase() + main.slice(1);
+  }
+
+  function resetUI() {
+    document.getElementById('drop-zone').style.display = 'block';
+    document.getElementById('try-section').style.display = 'block';
+    document.getElementById('results-section').classList.remove('active');
+    document.getElementById('file-input').value = '';
+  }
+</script>
+
+</body>
+</html>

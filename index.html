@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leo Dorfman</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #090909;
+      --surface: #111111;
+      --border: #1e1e1e;
+      --text: #e8e8e8;
+      --muted: #888;
+      --accent: #4ade80;
+      --accent2: #60a5fa;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2.5rem;
+      height: 60px;
+      background: rgba(9,9,9,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.3px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 160px 2.5rem 100px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -1.5px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 span { color: var(--muted); font-weight: 300; }
+
+    .hero-desc {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 520px;
+      margin-bottom: 2.5rem;
+      line-height: 1.7;
+    }
+
+    .hero-links {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { background: #6ee7a0; }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: #444; color: var(--text); }
+
+    /* ── Section ── */
+    section {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 2.5rem 100px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    /* ── Projects ── */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .project-card {
+      background: var(--surface);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: background 0.2s;
+    }
+
+    .project-card:hover { background: #161616; }
+
+    .project-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .project-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .project-link-icon {
+      color: var(--muted);
+      font-size: 18px;
+      transition: color 0.2s;
+    }
+    .project-card:hover .project-link-icon { color: var(--text); }
+
+    .project-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .project-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .project-tags {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.2px;
+    }
+
+    .tag-green { background: rgba(74,222,128,0.1); color: #4ade80; }
+    .tag-blue  { background: rgba(96,165,250,0.1); color: #60a5fa; }
+    .tag-purple{ background: rgba(167,139,250,0.1); color: #a78bfa; }
+    .tag-orange{ background: rgba(251,146,60,0.1);  color: #fb923c; }
+
+    /* ── Skills ── */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .skill-group h3 {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .skill-group ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .skill-group li {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* ── About ── */
+    .about-text {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 620px;
+      line-height: 1.8;
+    }
+
+    .about-text strong { color: var(--text); font-weight: 500; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 2.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    footer p { font-size: 13px; color: var(--muted); }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+    .footer-links a {
+      font-size: 13px;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin-bottom: 80px;
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 0 1.25rem; }
+      .hero, section { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .hero { padding-top: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">Leo Dorfman</span>
+  <ul class="nav-links">
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="https://github.com/eodorfman111" target="_blank">GitHub</a></li>
+    <li><a href="https://linkedin.com/in/leodorfman" target="_blank">LinkedIn</a></li>
+  </ul>
+</nav>
+
+<div class="hero">
+  <span class="hero-tag">CS + Environmental Data</span>
+  <h1>Leo Dorfman<br /><span>builds things that matter.</span></h1>
+  <p class="hero-desc">
+    Computer science student at the University of Florida.
+    I work on spatial data tools, computer vision, and environmental modeling.
+    Currently joining ARC Marine to build CV systems for underwater species detection.
+  </p>
+  <div class="hero-links">
+    <a href="#projects" class="btn btn-primary">View projects &darr;</a>
+    <a href="https://github.com/eodorfman111" target="_blank" class="btn btn-ghost">GitHub</a>
+    <a href="mailto:leo.dorfman@ufl.edu" class="btn btn-ghost">Email</a>
+  </div>
+</div>
+
+<section id="projects">
+  <p class="section-label">Projects</p>
+  <div class="projects-grid">
+
+    <!-- Card 1 -->
+    <a href="https://eodorfman111.github.io/marine-id/" target="_blank" class="project-card">
+      <div class="project-top">
+        <div class="project-icon" style="background:rgba(96,165,250,0.12);">🐠</div>
+        <span class="project-link-icon">&#8599;</span>
+      </div>
+      <div class="project-title">Marine Species Identifier</div>
+      <div class="project-desc">
+        Drag-and-drop image classifier for marine and aquatic life. Runs a MobileNet model
+        entirely in the browser via TensorFlow.js — no server, no upload.
+      </div>
+      <div class="project-tags">
+        <span class="tag tag-blue">TensorFlow.js</span>
+        <span class="tag tag-blue">Computer Vision</span>
+        <span class="tag tag-green">Browser ML</span>
+      </div>
+    </a>
+
+    <!-- Card 2 -->
+    <a href="https://eodorfman111.github.io/florida-malaria-map/" target="_blank" class="project-card">
+      <div class="project-top">
+        <div class="project-icon" style="background:rgba(74,222,128,0.12);">🗺️</div>
+        <span class="project-link-icon">&#8599;</span>
+      </div>
+      <div class="project-title">Florida Mosquito Risk Map</div>
+      <div class="project-desc">
+        Interactive map correlating 2024 malaria case data (FLHealthCHARTS) with Anopheles
+        transition zones and Florida DOT road corridors. Built after interviewing a UF
+        vector ecologist; cited in a course research proposal.
+      </div>
+      <div class="project-tags">
+        <span class="tag tag-green">Leaflet.js</span>
+        <span class="tag tag-green">Public Health</span>
+        <span class="tag tag-purple">GIS</span>
+      </div>
+    </a>
+
+    <!-- Card 3 -->
+    <a href="https://eodorfman111.github.io/disease-explorer/" target="_blank" class="project-card">
+      <div class="project-top">
+        <div class="project-icon" style="background:rgba(167,139,250,0.12);">🌡️</div>
+        <span class="project-link-icon">&#8599;</span>
+      </div>
+      <div class="project-title">Vector Disease Risk Explorer</div>
+      <div class="project-desc">
+        Interactive dashboard visualizing global vector-borne disease burden by region and
+        climate zone. Filters by disease type, year, and income group using WHO/IHME data.
+      </div>
+      <div class="project-tags">
+        <span class="tag tag-purple">D3.js</span>
+        <span class="tag tag-purple">WHO Data</span>
+        <span class="tag tag-orange">Epidemiology</span>
+      </div>
+    </a>
+
+    <!-- Card 4 — ARC Marine (coming soon) -->
+    <div class="project-card" style="opacity:0.55;">
+      <div class="project-top">
+        <div class="project-icon" style="background:rgba(251,146,60,0.12);">🤿</div>
+        <span class="project-link-icon" style="font-size:12px;color:#555;">May 2026</span>
+      </div>
+      <div class="project-title">Underwater Fauna Detector</div>
+      <div class="project-desc">
+        Computer vision pipeline for detecting and classifying marine organisms in
+        sonar and camera footage. Built for ARC Marine during summer internship (May–July 2026).
+      </div>
+      <div class="project-tags">
+        <span class="tag tag-orange">PyTorch</span>
+        <span class="tag tag-orange">YOLO</span>
+        <span class="tag tag-orange">Marine Science</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider" style="max-width:900px;margin:0 auto 80px;" />
+
+<section id="about">
+  <p class="section-label">About</p>
+  <p class="about-text">
+    I'm a CS student at the University of Florida with a focus on <strong>spatial data, computer vision,
+    and environmental modeling</strong>. My projects tend to sit at the intersection of code
+    and real-world systems — mosquito ecology, marine biology, infrastructure planning.
+    <br /><br />
+    This summer I'm joining <strong>ARC Marine</strong> as a computer vision intern, building
+    detection models for underwater fauna. Outside of that, I've been doing independent research
+    on how road network expansion in Florida correlates with Anopheles mosquito habitat.
+    <br /><br />
+    I'm also available for consulting on <strong>data automation and AI integration</strong> for small businesses.
+  </p>
+</section>
+
+<hr class="divider" style="max-width:900px;margin:0 auto 80px;" />
+
+<section id="skills">
+  <p class="section-label">Skills</p>
+  <div class="skills-grid">
+    <div class="skill-group">
+      <h3>Languages</h3>
+      <ul>
+        <li>Python</li>
+        <li>JavaScript</li>
+        <li>Java</li>
+        <li>C / C++</li>
+        <li>SQL</li>
+      </ul>
+    </div>
+    <div class="skill-group">
+      <h3>Data & ML</h3>
+      <ul>
+        <li>TensorFlow / PyTorch</li>
+        <li>scikit-learn</li>
+        <li>pandas / numpy</li>
+        <li>D3.js</li>
+        <li>Leaflet / Mapbox</li>
+      </ul>
+    </div>
+    <div class="skill-group">
+      <h3>Tools</h3>
+      <ul>
+        <li>Git / GitHub</li>
+        <li>Node.js</li>
+        <li>React</li>
+        <li>PostgreSQL</li>
+        <li>Docker</li>
+      </ul>
+    </div>
+    <div class="skill-group">
+      <h3>Domains</h3>
+      <ul>
+        <li>Geospatial analysis</li>
+        <li>Computer vision</li>
+        <li>Environmental modeling</li>
+        <li>Public health data</li>
+        <li>Process automation</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Leo Dorfman &mdash; University of Florida, CS</p>
+  <div class="footer-links">
+    <a href="https://github.com/eodorfman111" target="_blank">GitHub</a>
+    <a href="https://linkedin.com/in/leodorfman" target="_blank">LinkedIn</a>
+    <a href="mailto:leo.dorfman@ufl.edu">Email</a>
+  </div>
+</footer>
+
+</body>
+</html>
